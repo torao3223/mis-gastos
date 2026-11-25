@@ -194,7 +194,7 @@ nav button.add b{transition:transform 160ms var(--ease-out),box-shadow 160ms var
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
-const VERSION='19';
+const VERSION='20';
 const VER_TXT=(VERSION/10).toFixed(1); // 19 → "1.9"
 const KEY='misgastos_v1';
 const pad=n=>String(n).padStart(2,'0');
@@ -245,7 +245,9 @@ const medioLabel=m=>m==='debito'?'Débito':m==='efectivo'?'Efectivo':(tarjeta(m)
 function propio(m){return m.quien?0:Math.max(0,num(m.monto)-num(m.compartido))}
 function cargosPresupuesto(){const out=[];
  for(const m of S.movs){
-  if(m.tipo==='gasto'){const own=propio(m);if(own<=0)continue;const n=tarjeta(m.medio)&&m.meses>1?+m.meses:1;
+  if(m.tipo==='gasto'){const own=propio(m);if(own<=0)continue;const t=tarjeta(m.medio),n=t&&m.meses>1?+m.meses:1;
+   // Compras con tarjeta de antes de tu mes de inicio: se pagan con tu sueldo nuevo, así que cuentan como deuda en el mes en que llega el pago
+   if(t&&m.fecha.slice(0,7)<S.inicio){const pm=pagoMesDe(t,m.fecha);for(let k=0;k<n;k++)out.push({mes:addM(pm,k),cat:'deuda',monto:own/n});continue}
    for(let k=0;k<n;k++)out.push({mes:addM(m.fecha.slice(0,7),k),cat:m.cat,monto:own/n})}
   else if(m.tipo==='deuda'&&!m.quien){for(let k=0;k<m.restantes;k++)out.push({mes:addM(m.primerMes,k),cat:'deuda',monto:num(m.mensualidad)})}
  }return out}
@@ -381,9 +383,10 @@ V.inicio=()=>{const ch=cargosPresupuesto(),r=resumen(mesVer,ch);
   <div class="row"><span>Sueldo</span><b>${money(S.ingreso)}</b></div>
   <div class="row"><span>Gastos fijos</span><span>−${money(r.fijosP)}</span></div>
   <div class="row"><span>Fondos (salud, cuidado, cumpleaños)</span><span>−${money(r.fondosP)}</span></div>
-  ${r.deudas>0?`<div class="row"><span>Mensualidades de deudas previas</span><span>−${money(r.deudas)}</span></div>`:''}
-  <div class="row"><span>Ahorro fijo</span><span>−${money(r.af)}</span></div>
-  <div class="row"><span>Gustos (tope)</span><span>−${money(r.gTope)}</span></div>
+  ${r.deudas>0?`<div class="row"><span>Deudas y compras con tarjeta anteriores</span><span>−${money(r.deudas)}</span></div>`:''}
+  ${r.disp<0?`<div class="aviso">Este mes las deudas superan lo que te queda por <b>${money(-r.disp)}</b>: no alcanza para ahorro ni gustos. Revisa qué pagos puedes mover o reducir.</div>`:''}
+  <div class="row"><span>Ahorro fijo</span><span>${r.af>0?"−":""}${money(r.af)}</span></div>
+  <div class="row"><span>Gustos (tope)</span><span>${r.gTope>0?"−":""}${money(r.gTope)}</span></div>
   ${S.bolsas.map(b=>`<div class="row"><span>${esc(b.nombre)} (${b.pct}%)</span><span>${money(r.resto*b.pct/100)}</span></div>`).join('')}
   <p class="mut" style="margin:6px 0 0">Lo que sobre al cierre del mes se reparte ${S.bolsas.map(b=>b.pct+'% '+b.nombre.split(' ')[0].toLowerCase()).join(' / ')}.</p></div>`;
  h+=`<div class="card"><h2><span>Gastos fijos<span class="tag t1">コテイ</span></span><span class="mut">${money(r.gF)} / ${money(r.fijosP)}</span></h2>${S.fijos.map(f=>{const g=r.g['fijo:'+f.id]||0;
