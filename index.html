@@ -129,14 +129,16 @@ nav button{flex:1;border:0;background:none;color:var(--mut);padding:9px 0 7px;fo
 nav button b{font-size:19px;line-height:1}
 /* Iconos dibujados (no letras): quedan exactamente al centro del recuadro en cualquier teléfono */
 nav svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-nav button.add svg{width:26px;height:26px;stroke-width:3}
+nav button.add svg{width:20px;height:20px;stroke-width:3.2}
 nav button.on{color:var(--tx)}
 /* Pestaña activa: el icono se rellena de color (se nota en todas, no solo en Inicio) */
 nav button:not(.add) b{display:grid;place-items:center;width:46px;height:28px;border-radius:14px;border:2px solid transparent;box-sizing:border-box;transition:background-color 200ms var(--ease-out),color 200ms var(--ease-out)}
 nav button:not(.add).on b{background:var(--ac);color:var(--onac);border:2px solid var(--ln);box-shadow:2px 2px 0 var(--shadow);animation:pop 260ms var(--ease-out)}
 @keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){nav button:not(.add).on b{animation:none}}
-nav button.add b{background:var(--ac2);color:#fff;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font:400 28px/1 var(--f-display);margin-top:-22px;border:2.5px solid var(--ln);box-shadow:3px 3px 0 var(--shadow)}
+/* Agregar: mismo tamaño y altura que los demás, siempre relleno de color para que resalte */
+nav button.add{color:var(--ac2)}
+nav button.add b{background:var(--ac2);color:#fff;width:54px;height:28px;border-radius:14px;display:grid;place-items:center;border:2px solid var(--ln);box-sizing:border-box;box-shadow:2px 2px 0 var(--shadow)}
 
 /* Formularios: limpios para capturar rápido */
 form label,.card>label{display:block;font-size:13px;font-weight:800;color:var(--mut);margin:12px 0 5px}
@@ -247,7 +249,7 @@ nav button.add b{transition:transform 160ms var(--ease-out),box-shadow 160ms var
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
-const VERSION='33';
+const VERSION='34';
 const VER_TXT=(VERSION/10).toFixed(1); // 19 → "1.9"
 // Modo prueba (index.html?prueba): usa otro espacio de datos, no sincroniza y permite fijar "hoy" para las pruebas automáticas
 const PRUEBA=/[?&]prueba\b/.test(location.search);
