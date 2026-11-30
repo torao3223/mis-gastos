@@ -127,9 +127,12 @@ main{padding:0 16px 16px;max-width:640px;margin:0 auto}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:2.5px solid var(--ln);padding-bottom:env(safe-area-inset-bottom);z-index:6}
 nav button{flex:1;border:0;background:none;color:var(--mut);padding:9px 0 7px;font:800 11px var(--f-body);display:flex;flex-direction:column;align-items:center;gap:3px}
 nav button b{font-size:19px;line-height:1}
+/* Iconos dibujados (no letras): quedan exactamente al centro del recuadro en cualquier teléfono */
+nav svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+nav button.add svg{width:26px;height:26px;stroke-width:3}
 nav button.on{color:var(--tx)}
 /* Pestaña activa: el icono se rellena de color (se nota en todas, no solo en Inicio) */
-nav button:not(.add) b{display:grid;place-items:center;min-width:46px;height:28px;border-radius:14px;transition:background-color 200ms var(--ease-out),color 200ms var(--ease-out)}
+nav button:not(.add) b{display:grid;place-items:center;width:46px;height:28px;border-radius:14px;border:2px solid transparent;box-sizing:border-box;transition:background-color 200ms var(--ease-out),color 200ms var(--ease-out)}
 nav button:not(.add).on b{background:var(--ac);color:var(--onac);border:2px solid var(--ln);box-shadow:2px 2px 0 var(--shadow);animation:pop 260ms var(--ease-out)}
 @keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){nav button:not(.add).on b{animation:none}}
@@ -234,16 +237,17 @@ nav button.add b{transition:transform 160ms var(--ease-out),box-shadow 160ms var
 <header><h1 id="titulo">Inicio</h1><div class="mes" id="mesBox"><button data-act="mes" data-k="-1" aria-label="Mes anterior">‹</button><span id="mesTxt"></span><button data-act="mes" data-k="1" aria-label="Mes siguiente">›</button></div></header>
 <main id="view"></main>
 <nav id="tabs">
- <button data-tab="inicio" class="on"><b>◉</b>Inicio</button>
- <button data-tab="tarjetas"><b>▭</b>Tarjetas</button>
- <button data-tab="agregar" class="add"><b>+</b>Agregar</button>
- <button data-tab="ahorro"><b>◎</b>Ahorro</button>
- <button data-tab="mas"><b>≡</b>Más</button>
+ <button data-tab="inicio" class="on"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></b>Inicio</button>
+ <button data-tab="tarjetas"><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 14.5h4"/></svg></b>Tarjetas</button>
+ <button data-tab="agregar" class="add"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></b>Agregar</button>
+ <button data-tab="facturas"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></b>Facturas</button>
+ <button data-tab="ahorro"><b><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.8"/></svg></b>Ahorro</button>
+ <button data-tab="mas"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></b>Más</button>
 </nav>
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
-const VERSION='32';
+const VERSION='33';
 const VER_TXT=(VERSION/10).toFixed(1); // 19 → "1.9"
 // Modo prueba (index.html?prueba): usa otro espacio de datos, no sincroniza y permite fijar "hoy" para las pruebas automáticas
 const PRUEBA=/[?&]prueba\b/.test(location.search);
@@ -272,7 +276,7 @@ function defaults(){return{
  ahorroFijo:{mensual:0,minimo:0,inicial:0},
  bolsas:[{id:'meta1',nombre:'Meta 1',pct:60,meta:0,inicial:0},{id:'emergencias',nombre:'Emergencias',pct:40,meta:0,inicial:0}],
  tarjetas:[{id:'t1',nombre:'Tarjeta 1',linea:0,corte:1,pago:20,variable:false,nota:''}],
- confirmados:{},cumples:[],movs:[],esquema:3,cierres:{},cobros:{},limpieza:{desde:'',hasta:''}
+ confirmados:{},cumples:[],movs:[],esquema:3,cierres:{},cobros:{},limpieza:{desde:'',hasta:''},facturas:[],facturasTope:18000
 }}
 // Punto de regreso de datos: la primera vez que abre v3, guarda una copia de tus datos tal como estaban
 const KEY_ANTES_V3=KEY+'_antes_v3';
@@ -526,14 +530,8 @@ V.inicio=()=>{const ch=cargosPresupuesto(),r=resumen(mesVer,ch);
   ${bar(r.gG,r.gTope)}<div class="row" style="padding-bottom:0"><span class="mut">Gastado ${money(r.gG)} de ${money(r.gTope)}</span><span class="${est[0]}" style="font-size:13px">${est[1]}</span></div>
   ${r.deudas>0&&r.gTope<S.gustosTope?`<div class="aviso">Este mes tienes ${money(r.deudas)} en mensualidades de deudas previas, por eso el tope de gustos baja a ${money(r.gTope)}.</div>`:''}
   ${quedan<0?`<div class="aviso">Te pasaste ${money(-quedan)}. Eso se descuenta de lo que va al ahorro este mes.</div>`:''}</div>`;
- // Debo de ISR: cuánto pagas este mes, para cuándo, y botón para marcarlo pagado
- if(r.imp>0||num(S.impuestoMensual)>0){const lim17=`${mesVer}-${IMP_DIA}`,d=dias(lim17),urgI=!r.impPagado&&d>=0&&d<=5;
-  h+=pleg('impuestos','Debo de ISR',r.impPagado?'Pagado ✓':`${money(r.imp)} · ${d<0?'venció':'antes del '+fLabel(lim17)}`,`
-  <div class="row"><span>Sueldo</span><span>${money(r.ing)}</span></div>
-  <div class="row"><span>ISR de ${mLabel(mesVer)}<br><span class="mut">${r.impReal?'Monto real que anotaste':'Estimado de Ajustes; anota el real cuando lo sepas'}</span></span><span>−${money(r.imp)}</span></div>
-  <div class="row"><span>Te queda</span><b>${money(r.ing-r.imp)}</b></div>
-  <form data-form="impuesto" data-k="${mesVer}"><label>Monto real de ${mLabel(mesVer)}</label><div style="display:flex;gap:8px"><input name="monto" inputmode="decimal" placeholder="${money(r.imp)}" value="${r.impReal?r2(r.imp):''}"><button class="btn small sec">Guardar</button></div></form>
-  ${r.impPagado?`<p class="mut" style="margin:10px 0 0">Pagado el ${fLabel(r.impPagado)}. <button class="del" data-act="impDeshacer" data-k="${mesVer}">Deshacer</button></p>`:`<button class="btn" data-act="impPagado" data-k="${mesVer}">Ya lo pagué</button>`}`,urgI||(!r.impPagado&&d<0)?'bad':'')}
+ // Recordatorio corto si el ISR vence pronto (el detalle está en Facturas)
+ if(r.imp>0&&!r.impPagado&&mesVer===curMes()){const d=dias(`${mesVer}-${IMP_DIA}`);if(d<=5)h+=`<div class="card aviso"><b>${d<0?'Se pasó la fecha de tu ISR':'Tu ISR vence '+(d===0?'hoy':'en '+d+' día'+(d>1?'s':''))}</b> (${money(r.imp)}). <button class="btn sec small" style="margin-top:8px" data-tab="facturas">Ir a Facturas</button></div>`}
  // Devoluciones esperando reembolso
  const devs=S.movs.filter(devPendiente);
  if(devs.length)h+=pleg('devoluciones','Por regresar',money(devs.reduce((a,m)=>a+num(m.dev.monto),0)),devs.map(m=>{const t=tarjeta(m.medio),dd=-dias(m.dev.fecha);
@@ -676,7 +674,7 @@ SUB.ajustes=()=>{const i=(n,v,l)=>`<label>${l}</label><input name="${n}" value="
  const lim=S.limpieza||{};
  return back('Ajustes')+`<form data-form="ajustes">
  ${pleg('aj-tema','Apariencia',(TEMAS.find(t=>t[0]===temaSel)||TEMAS[0])[1].split(' (')[0],`<label>Tema</label><select name="tema">${TEMAS.map(([v,l])=>`<option value="${v}"${temaSel===v?' selected':''}>${l}</option>`).join('')}</select>`)}
- ${pleg('aj-general','General',money(S.ingreso-num(S.impuestoMensual))+' después de ISR',`<label>Nombre para el saludo</label><input name="nombre" value="${esc(S.nombre||'')}" inputmode="text">${i('ingreso',S.ingreso,'Sueldo mensual (lo que te depositan)')}${i('impuestoMensual',S.impuestoMensual||0,'ISR que pagas al mes (estimado)')}${i('gustosTope',S.gustosTope,'Tope de gustos')}<label>Mes de inicio</label><input type="month" name="inicio" value="${S.inicio}">`)}
+ ${pleg('aj-general','General',money(S.ingreso-num(S.impuestoMensual))+' después de ISR',`<label>Nombre para el saludo</label><input name="nombre" value="${esc(S.nombre||'')}" inputmode="text">${i('ingreso',S.ingreso,'Sueldo mensual (lo que te depositan)')}${i('impuestoMensual',S.impuestoMensual||0,'ISR que pagas al mes (estimado)')}${i('gustosTope',S.gustosTope,'Tope de gustos')}${i('facturasTope',S.facturasTope,'Tope de facturas al mes')}<label>Mes de inicio</label><input type="month" name="inicio" value="${S.inicio}">`)}
  ${pleg('aj-fijos','Gastos fijos',money(fijosTot),`<p class="mut" style="margin:0">Toca «Icono» para ponerle tu propia imagen.</p>${S.fijos.map((f,k)=>`<div class="fijoRow">${stk('fijo:'+f.id)}<div style="flex:1;min-width:0">${i('fijos.'+k+'.monto',f.monto,esc(f.nombre))}</div>
   <label class="btn small sec">Icono<input type="file" accept="image/*" data-act="icono" data-k="${f.id}" hidden></label>${S.iconos&&S.iconos[f.id]?`<button type="button" class="del" data-act="iconoQuitar" data-k="${f.id}" aria-label="Quitar icono">✕</button>`:''}</div>`).join('')}`)}
  ${pleg('aj-fondos','Fondos',money(fondosTot)+'/mes',`${S.fondos.map((f,k)=>i('fondos.'+k+'.mensual',f.mensual,esc(f.nombre)+' (mensual)')).join('')}${i('fondos.0.tope',S.fondos[0].tope,'Tope fondo de salud')}`)}
@@ -704,11 +702,41 @@ SUB.exportar=()=>{const st=syncEstado(),cl=syncClave(),u=(S.sync&&S.sync.url)||'
  <div class="card"><h2>Respaldo</h2><p class="mut" style="margin:0">Guarda una copia completa para restaurarla en otro dispositivo o si se borra el navegador.</p>
  <button class="btn sec" data-act="backup">Descargar respaldo</button><label>Restaurar desde respaldo</label><input type="file" accept=".json,application/json" data-act="restore"></div>`};
 
+/* ---------- Facturas ---------- */
+// Cada factura la capturas tú: total facturado e IVA tal como vienen en la factura (no se calcula: hay productos sin IVA o con otra tasa)
+const facturasDe=pre=>(S.facturas||[]).filter(f=>f.fecha.startsWith(pre));
+const sumaF=(l,k)=>r2(l.reduce((a,f)=>a+num(f[k]),0));
+// Debo de ISR: cuánto pagas este mes, para cuándo, y botón para marcarlo pagado
+function plegISR(r){if(!(r.imp>0||num(S.impuestoMensual)>0))return '';const lim17=`${mesVer}-${IMP_DIA}`,d=dias(lim17),urgI=!r.impPagado&&d>=0&&d<=5;
+ return pleg('impuestos','Debo de ISR',r.impPagado?'Pagado ✓':`${money(r.imp)} · ${d<0?'venció':'antes del '+fLabel(lim17)}`,`
+  <div class="row"><span>Sueldo</span><span>${money(r.ing)}</span></div>
+  <div class="row"><span>ISR de ${mLabel(mesVer)}<br><span class="mut">${r.impReal?'Monto real que anotaste':'Estimado de Ajustes; anota el real cuando lo sepas'}</span></span><span>−${money(r.imp)}</span></div>
+  <div class="row"><span>Te queda</span><b>${money(r.ing-r.imp)}</b></div>
+  <form data-form="impuesto" data-k="${mesVer}"><label>Monto real de ${mLabel(mesVer)}</label><div style="display:flex;gap:8px"><input name="monto" inputmode="decimal" placeholder="${money(r.imp)}" value="${r.impReal?r2(r.imp):''}"><button class="btn small sec">Guardar</button></div></form>
+  ${r.impPagado?`<p class="mut" style="margin:10px 0 0">Pagado el ${fLabel(r.impPagado)}. <button class="del" data-act="impDeshacer" data-k="${mesVer}">Deshacer</button></p>`:`<button class="btn" data-act="impPagado" data-k="${mesVer}">Ya lo pagué</button>`}`,urgI||(!r.impPagado&&d<0)?'bad':'')}
+V.facturas=()=>{const l=facturasDe(mesVer).sort((a,b)=>b.fecha.localeCompare(a.fecha)),tot=sumaF(l,'monto'),iva=sumaF(l,'iva'),tope=num(S.facturasTope),quedan=tope-tot,p=tope>0?tot/tope:0;
+ const est=p>1?['bad','Te pasaste del tope']:p>=.9?['bad','Casi en el tope']:p>=.7?['warn','Vas a más del 70%']:['ok','Vas bien'];
+ const anio=mesVer.slice(0,4),la=facturasDe(anio),fDef=mesVer===curMes()?ymd(ahora()):mesVer+'-01';
+ let h=`<div class="card"><h2><span>Facturado del mes<span class="tag">セイキュウ</span></span><span class="pill">${mLabel(mesVer)}</span></h2>
+  <div class="big ${est[0]}">${money(Math.max(0,quedan))} <span class="mut" style="font-size:14px;font-weight:400">por facturar</span></div>
+  ${bar(tot,tope)}<div class="row" style="padding-bottom:0"><span class="mut">Facturado ${money(tot)} de ${money(tope)}</span><span class="${est[0]}" style="font-size:13px">${est[1]}</span></div>
+  <div class="row"><span>IVA de tus facturas</span><b>${money(iva)}</b></div>
+  ${quedan<0?`<div class="aviso">Te pasaste del tope por <b>${money(-quedan)}</b>.</div>`:''}
+  ${la.length?`<p class="mut" style="margin:6px 0 0">En ${anio}: facturado ${money(sumaF(la,'monto'))} · IVA ${money(sumaF(la,'iva'))}</p>`:''}</div>
+ <form data-form="factura" class="card"><h2>Agregar factura</h2>
+  <label>Total facturado</label><input class="monto" name="monto" inputmode="decimal" placeholder="$0" required>
+  <label>IVA que dice la factura</label><input name="iva" inputmode="decimal" placeholder="Si no tenía IVA, escribe 0" required>
+  <label>Dónde / qué</label><input name="concepto" inputmode="text" placeholder="Ej. farmacia, súper, gasolina">
+  <label>Fecha de la factura</label><input type="date" name="fecha" value="${fDef}" required>
+  <button class="btn">Guardar factura</button></form>`;
+ h+=`<div class="card"><h2>Facturas de ${mLabel(mesVer)}</h2>${l.length?l.map(f=>`<div class="row"><span>${esc(f.concepto||'Factura')}<br><span class="mut">${fLabel(f.fecha)} · ${num(f.iva)>0?'IVA '+money(f.iva):'sin IVA'}</span></span><span style="text-align:right">${money(f.monto)}<br><button class="del" data-act="facBorrar" data-k="${f.id}">Borrar</button></span></div>`).join(''):`<p class="mut" style="margin:0">Aún no hay facturas este mes.</p>`}</div>`;
+ return h+plegISR(resumen(mesVer,cargosPresupuesto()))};
+
 /* ---------- Render ---------- */
-const TIT={inicio:'Inicio',agregar:'Agregar',tarjetas:'Tarjetas',ahorro:'Ahorro',mas:'Más'};
+const TIT={inicio:'Inicio',agregar:'Agregar',tarjetas:'Tarjetas',facturas:'Facturas',ahorro:'Ahorro',mas:'Más'};
 function render(){document.getElementById('titulo').textContent=TIT[tab];
  document.getElementById('mesTxt').textContent=mLabel(mesVer);
- document.getElementById('mesBox').classList.toggle('hidden',!(tab==='inicio'||(tab==='mas'&&sub==='movs')));
+ document.getElementById('mesBox').classList.toggle('hidden',!(tab==='inicio'||tab==='facturas'||(tab==='mas'&&sub==='movs')));
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
  document.getElementById('view').innerHTML=V[tab]();
  if(tab==='agregar'){restaurarBorrador();const md=document.querySelector('[data-act=medio]');if(md)document.getElementById('mesesBox').classList.toggle('hidden',!tarjeta(md.value));if(addTipo==='pago')sugPago();cuentaEnTxt()}}
@@ -757,6 +785,7 @@ document.addEventListener('click',ev=>{const tb=ev.target.closest('[data-tab]');
   case'devCancelar':{const m=S.movs.find(x=>x.id===k);if(m&&confirm('¿Cancelar la devolución? La compra vuelve a quedar normal.')){delete m.dev;save();render();toast('Devolución cancelada')}break}
   case'devRecibida':{const m=S.movs.find(x=>x.id===k);if(!m||!m.dev)break;m.dev.recibido=ymd(ahora());save();const t=tarjeta(m.medio);render();toast(t?'Listo ✦ se descuenta de tu pago de '+mLabel(pagoMesDe(t,m.dev.recibido)):'Listo ✦ el dinero ya cuenta en '+mLabel(m.dev.recibido.slice(0,7)));break}
   case'impPagado':S.impuestos=S.impuestos||{};S.impuestos[k]=Object.assign({},S.impuestos[k],{pagado:ymd(ahora())});if(S.impuestos[k].monto==null)S.impuestos[k].monto=r2(resumen(k,cargosPresupuesto()).imp);save();render();toast('ISR pagado ✦');break;
+  case'facBorrar':if(confirm('¿Borrar esta factura?')){S.facturas=(S.facturas||[]).filter(f=>f.id!==k);save();render();toast('Factura borrada')}break;
   case'impDeshacer':if(S.impuestos&&S.impuestos[k]){delete S.impuestos[k].pagado;save();render()}break;
   case'cobro':S.cobros=S.cobros||{};S.cobros[k]=ymd(ahora());save();render();toast('Sueldo registrado ✦ ahorro sumado');break;
   case'syncForzar':sincronizar(true,true);break;
@@ -797,6 +826,12 @@ document.addEventListener('submit',ev=>{ev.preventDefault();const fm=ev.target,F
   S.movs.push({id:uid(),tipo:'deuda',tarjeta:F.tarjeta,mensualidad:men,restantes:r,primerMes:F.primerMes,nota:F.nota.trim(),quien:F.quien.trim()||undefined});save();borrarBorrador('deuda');toast('Deuda guardada')}
  if(tipo==='devolucion'){const m=S.movs.find(x=>x.id===fm.dataset.k),monto=num(F.monto);if(!m)return;if(monto<=0||monto>num(m.monto)+0.005)return alert(`El monto debe ser mayor a 0 y no más de ${money(m.monto)}.`);if(!F.fecha)return alert('Escribe la fecha.');
   m.dev={monto:r2(monto),fecha:F.fecha,recibido:''};save();toast('Devolución marcada · aparece en «Por regresar»');sub=null;tab='inicio';mesVer=curMes()}
+ if(tipo==='factura'){const monto=num(F.monto),iv=String(F.iva||'').trim(),iva=num(iv);
+  if(monto<=0)return alert('Escribe el total facturado.');if(iv===''||iva<0)return alert('Escribe el IVA de la factura (0 si no tenía).');if(iva>monto)return alert('El IVA no puede ser mayor que el total.');if(!F.fecha)return alert('Elige la fecha.');
+  if(iva>monto*0.16+0.5&&!confirm(`El IVA (${money(iva)}) es más del 16% del total. ¿Está bien así?`))return;
+  const mes=F.fecha.slice(0,7),ya=sumaF(facturasDe(mes),'monto'),tope=num(S.facturasTope);
+  if(tope>0&&ya+monto>tope+0.005&&!confirm(`Con esta factura llegas a ${money(ya+monto)} en ${mLabel(mes)} y pasas el tope de ${money(tope)}. ¿Guardarla de todos modos?`))return;
+  S.facturas=S.facturas||[];S.facturas.push({id:uid(),fecha:F.fecha,monto:r2(monto),iva:r2(iva),concepto:(F.concepto||'').trim()});save();mesVer=mes;toast('Factura guardada ✦')}
  if(tipo==='impuesto'){const k=fm.dataset.k,v=String(F.monto||'').trim();S.impuestos=S.impuestos||{};
   if(v===''){if(S.impuestos[k])delete S.impuestos[k].monto;toast('Se usa el estimado de Ajustes')}else{const n=num(v);if(n<0)return alert('Monto inválido.');S.impuestos[k]=Object.assign({},S.impuestos[k],{monto:r2(n)});toast('ISR de '+mLabel(k)+' guardado')}save()}
  if(tipo==='ingreso'){const monto=num(F.monto);if(monto<=0)return alert('Escribe un monto.');S.movs.push({id:uid(),tipo:'ingreso',monto,fecha:F.fecha,destino:F.destino,nota:(F.nota||'').trim()});save();borrarBorrador('ingreso');toast('Ingreso guardado ✦');tab='inicio';mesVer=F.fecha.slice(0,7)}
@@ -834,6 +869,7 @@ function hojasDatos(){const H={},ch=cargosPresupuesto(),add=(n,rows)=>{H[n]=rows
  const fin=addM(curMes(),0),rows=[];for(let mes=S.inicio;mes<=fin;mes=addM(mes,1)){const r=resumen(mes,ch);
   rows.push({Mes:mes,Sueldo:r2(r.ing),'Impuestos (ISR)':r2(r.imp),'Fijos presupuesto':r.fijosP,'Fijos gastado':r2(r.gF),Fondos:r.fondosP,'Deudas previas':r2(r.deudas),'Ahorro fijo':r.af,'Gustos tope':r.gTope,'Gustos gastado':r2(r.gG),'Otros':r2(r.gO),'Sobrante a ahorro':r2(r.libre)})}
  add('Resumen mensual',rows);
+ add('Facturas',(S.facturas||[]).slice().sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(f=>({Fecha:f.fecha,'Dónde / qué':f.concepto||'',Total:num(f.monto),IVA:num(f.iva),Mes:f.fecha.slice(0,7)})));
  add('Tarjetas',S.tarjetas.flatMap(t=>{const e=estadoTarjeta(t);return e.meses.map(m=>({Tarjeta:t.nombre,'Mes de pago':m,'Fecha límite':fechaLimite(t,m).f,Cargos:r2(e.porMes[m]),Pendiente:r2(e.pend[m])}))}));
  add('Préstamos',Object.entries(prestamos()).map(([n,v])=>({Persona:n,'Te debe':r2(v)})));
  const s=saldos(ch);add('Ahorro',[{Bolsa:'Ahorro fijo',Saldo:r2(s.af),Meta:''},...S.bolsas.map(b=>({Bolsa:b.nombre,Saldo:r2(s.b[b.id]),Meta:b.meta})),...S.fondos.map(f=>({Bolsa:'Fondo '+f.nombre,Saldo:r2(s.f[f.id]),Meta:f.tope||''}))]);
