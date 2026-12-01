@@ -249,7 +249,7 @@ nav button.add b{transition:transform 160ms var(--ease-out),box-shadow 160ms var
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
-const VERSION='34';
+const VERSION='35';
 const VER_TXT=(VERSION/10).toFixed(1); // 19 → "1.9"
 // Modo prueba (index.html?prueba): usa otro espacio de datos, no sincroniza y permite fijar "hoy" para las pruebas automáticas
 const PRUEBA=/[?&]prueba\b/.test(location.search);
@@ -302,12 +302,12 @@ let tab='inicio',mesVer=curMes(),sub=null,addTipo='gasto';
 const tarjeta=id=>S.tarjetas.find(t=>t.id===id);
 
 /* ---------- Categorías ---------- */
-const GUSTOS={salidas:'Salidas',online:'Compras en línea',ropa:'Ropa',otro:'Otro gusto'};
+const GUSTOS={comida:'Comida',salidas:'Salidas',online:'Compras en línea',ropa:'Ropa',zapatos:'Zapatos',regalos:'Regalos',otro:'Otro'};
 const AHORROS={fijo:'Ahorro fijo',carro:'Carro',emergencias:'Emergencias'};
 function catLabel(c){const[g,id]=c.split(':');
  if(g==='fijo')return(S.fijos.find(f=>f.id===id)||{}).nombre||id;
  if(g==='fondo')return'Fondo '+((S.fondos.find(f=>f.id===id)||{}).nombre||id);
- if(g==='gustos')return'Gustos · '+(GUSTOS[id]||'');
+ if(g==='gustos')return'Personales · '+(GUSTOS[id]||'');
  if(g==='ahorro')return'Pagado con '+(AHORROS[id]||id);
  if(c==='deuda')return'Deuda previa';return'Otro / imprevisto'}
 const medioLabel=m=>m==='debito'?'Débito':m==='efectivo'?'Efectivo':(tarjeta(m)||{}).nombre||m;
@@ -448,7 +448,7 @@ function bar(v,max,inv,fijo){const p=max>0?v/max:(v>0?2:0);
  return `<div class="bar"><i style="transform:scaleX(${Math.min(1,Math.max(0,p))});background-color:${col}"></i></div>`}
 /* Stickers por categoría */
 const ICON={'fijo:renta':'🏠','fijo:servicios':'💡','fijo:urbani':'🚌','fijo:gasolina':'⛽','fijo:corte':'✂️','fijo:gym':'🏋️','fijo:claude':'✦','fijo:recarga':'📱',
- 'gustos:salidas':'🍜','gustos:online':'📦','gustos:ropa':'👕','gustos:otro':'🎮','fondo:salud':'💊','fondo:cuidado':'🧴','fondo:cumple':'🎂',
+ 'gustos:comida':'🍔','gustos:salidas':'🍜','gustos:zapatos':'👟','gustos:regalos':'🎁','gustos:online':'📦','gustos:ropa':'👕','gustos:otro':'🎮','fondo:salud':'💊','fondo:cuidado':'🧴','fondo:cumple':'🎂',
  'ahorro:fijo':'🐷','ahorro:carro':'🚗','ahorro:emergencias':'🛟',otro:'⚡',deuda:'💳',pago:'💳',abono:'🤝'};
 // Los gastos fijos pueden llevar una imagen propia (se guarda en tus datos, no en el código público)
 const stk=c=>{const im=c.startsWith('fijo:')&&S.iconos&&S.iconos[c.slice(5)];
@@ -465,7 +465,7 @@ const PRIMERA_HOY=(()=>{try{const k='visto:'+ymd(new Date()),f=!localStorage.get
 function estadoAnimo(r){const now=ahora(),h=now.getHours(),dia=now.getDate(),prev=addM(hoyM(),-1),ch=cargosPresupuesto();
  const p=r.gTope>0?r.gG/r.gTope:1,q=r.gTope-r.gG;
  let pose=p>1?'shock':p>=.9?'preocupada':p>=.7?'atenta':'feliz';
- let msg=p>1?`Te pasaste ${money(-q)} de gustos este mes.`:p>=.9?`Frena tantito: solo te quedan ${money(q)} de gustos.`:p>=.7?`Ojo, ya usaste el ${Math.round(p*100)}% de gustos.`:`Vas bien ✦ te quedan ${money(q)} para gustos.`;
+ let msg=p>1?`Te pasaste ${money(-q)} en personales este mes.`:p>=.9?`Frena tantito: solo te quedan ${money(q)} en personales.`:p>=.7?`Ojo, ya usaste el ${Math.round(p*100)}% de personales.`:`Vas bien ✦ te quedan ${money(q)} para personales.`;
  const urg=S.tarjetas.map(t=>{const e=estadoTarjeta(t);if(!e.prox)return null;const d=dias(fechaLimite(t,e.prox).f);return d>=0&&d<=3?{t,d,m:e.pend[e.prox]}:null}).filter(Boolean).sort((a,b)=>a.d-b.d)[0];
  if(urg&&pose!=='shock'){pose='pensando';msg=`Pago de ${esc(urg.t.nombre)} ${diasTxt(urg.d)}: ${money(urg.m)}.`}
  let fiesta=null;
@@ -527,10 +527,10 @@ V.inicio=()=>{const ch=cargosPresupuesto(),r=resumen(mesVer,ch);
  // Del día 28 en adelante: botón para avisar que ya llegó el sueldo (hasta entonces el ahorro del mes que viene es "planeado")
  const sigM=addM(hoyM(),1);
  if(ahora().getDate()>=COBRO&&!cobrado(sigM)&&sigM>=S.inicio)h+=`<div class="card"><h2>¿Ya te pagaron?</h2><p class="mut" style="margin:0">Cuando te llegue el sueldo para ${mLabel(sigM)}, tócalo para sumar su ahorro.</p><button class="btn" data-act="cobro" data-k="${sigM}">Sí, ya me pagaron</button></div>`;
- h+=`<div class="card"><h2><span>Gustos del mes<span class="tag">スキ</span></span><span class="pill">${mLabel(mesVer)}</span></h2>
+ h+=`<div class="card"><h2><span>Personales del mes<span class="tag">スキ</span></span><span class="pill">${mLabel(mesVer)}</span></h2>
   <div class="big ${est[0]}">${money(Math.max(0,quedan))} <span class="mut" style="font-size:14px;font-weight:400">disponibles</span></div>
   ${bar(r.gG,r.gTope)}<div class="row" style="padding-bottom:0"><span class="mut">Gastado ${money(r.gG)} de ${money(r.gTope)}</span><span class="${est[0]}" style="font-size:13px">${est[1]}</span></div>
-  ${r.deudas>0&&r.gTope<S.gustosTope?`<div class="aviso">Este mes tienes ${money(r.deudas)} en mensualidades de deudas previas, por eso el tope de gustos baja a ${money(r.gTope)}.</div>`:''}
+  ${r.deudas>0&&r.gTope<S.gustosTope?`<div class="aviso">Este mes tienes ${money(r.deudas)} en mensualidades de deudas previas, por eso el tope de personales baja a ${money(r.gTope)}.</div>`:''}
   ${quedan<0?`<div class="aviso">Te pasaste ${money(-quedan)}. Eso se descuenta de lo que va al ahorro este mes.</div>`:''}</div>`;
  // Recordatorio corto si el ISR vence pronto (el detalle está en Facturas)
  if(r.imp>0&&!r.impPagado&&mesVer===curMes()){const d=dias(`${mesVer}-${IMP_DIA}`);if(d<=5)h+=`<div class="card aviso"><b>${d<0?'Se pasó la fecha de tu ISR':'Tu ISR vence '+(d===0?'hoy':'en '+d+' día'+(d>1?'s':''))}</b> (${money(r.imp)}). <button class="btn sec small" style="margin-top:8px" data-tab="facturas">Ir a Facturas</button></div>`}
@@ -548,9 +548,9 @@ V.inicio=()=>{const ch=cargosPresupuesto(),r=resumen(mesVer,ch);
   <div class="row"><span>${r.lim?'Gastos fijos registrados':'Gastos fijos'}</span><span>${r.fijosP>0?'−':''}${money(r.fijosP)}</span></div>
   <div class="row"><span>Fondos (salud, cuidado, cumpleaños)</span><span>−${money(r.fondosP)}</span></div>
   ${r.deudas>0?`<div class="row"><span>Deudas previas</span><span>−${money(r.deudas)}</span></div>`:''}
-  ${r.disp<0?`<div class="aviso">Este mes las deudas superan lo que te queda por <b>${money(-r.disp)}</b>: no alcanza para ahorro ni gustos. Revisa qué pagos puedes mover o reducir.</div>`:''}
+  ${r.disp<0?`<div class="aviso">Este mes las deudas superan lo que te queda por <b>${money(-r.disp)}</b>: no alcanza para ahorro ni personales. Revisa qué pagos puedes mover o reducir.</div>`:''}
   ${r.lim?'':`<div class="row"><span>Ahorro fijo</span><span>${r.af>0?"−":""}${money(r.af)}</span></div>`}
-  <div class="row"><span>Gustos (tope)</span><span>${r.gTope>0?"−":""}${money(r.gTope)}</span></div>
+  <div class="row"><span>Personales (tope)</span><span>${r.gTope>0?"−":""}${money(r.gTope)}</span></div>
   ${r.lim?`<div class="row"><span>Te queda libre</span><b>${money(Math.max(0,r.disp-r.gTope))}</b></div>`:S.bolsas.map(b=>`<div class="row"><span>${esc(b.nombre)} (${b.pct}%)</span><span>${money(r.resto*b.pct/100)}</span></div>`).join('')}
   <p class="mut" style="margin:6px 0 0">${r.lim?'Lo que sobre se queda en tu cuenta como colchón.':`Lo que sobre al cierre del mes se reparte ${S.bolsas.map(b=>b.pct+'% '+b.nombre.split(' ')[0].toLowerCase()).join(' / ')}.`} Las compras con tarjeta cuentan en el mes en que pagas su estado de cuenta.</p>`,r.disp<0?'bad':'');
  const fijosReg=S.fijos.reduce((a,f)=>a+(r.g['fijo:'+f.id]||0),0),fijosTot=S.fijos.reduce((a,f)=>a+num(f.monto),0);
@@ -564,11 +564,12 @@ V.inicio=()=>{const ch=cargosPresupuesto(),r=resumen(mesVer,ch);
  if(!S.movs.length)h+=`<div class="card"><h2>Primeros pasos</h2><p class="mut" style="margin:0">1. En <b>Agregar → Deuda previa</b> captura lo que ya debes en cada tarjeta (con tus estados de cuenta).<br>2. Si ya tienes dinero ahorrado, ponlo en <b>Más → Ajustes → Saldos iniciales</b>.<br>3. Registra cada gasto en <b>+</b>.</p></div>`;
  return h};
 
-V.agregar=()=>{const opts=`<optgroup label="Gastos fijos">${S.fijos.map(f=>`<option value="fijo:${f.id}">${esc(f.nombre)}</option>`).join('')}</optgroup>
-  <optgroup label="Gustos">${Object.entries(GUSTOS).map(([k,v])=>`<option value="gustos:${k}">${v}</option>`).join('')}</optgroup>
+const opcionesCat=()=>`<optgroup label="Gastos fijos">${S.fijos.map(f=>`<option value="fijo:${f.id}">${esc(f.nombre)}</option>`).join('')}</optgroup>
+  <optgroup label="Personales">${Object.entries(GUSTOS).map(([k,v])=>`<option value="gustos:${k}">${v}</option>`).join('')}</optgroup>
   <optgroup label="Fondos">${S.fondos.map(f=>`<option value="fondo:${f.id}">${esc(f.nombre)}</option>`).join('')}</optgroup>
   <optgroup label="Pagado con ahorro">${Object.entries(AHORROS).map(([k,v])=>`<option value="ahorro:${k}">${v}</option>`).join('')}</optgroup>
   <optgroup label="Otro"><option value="otro">Otro / imprevisto</option></optgroup>`;
+V.agregar=()=>{const opts=opcionesCat();
  // Categoría y forma de pago empiezan vacías: hay que elegirlas siempre (evita registrar algo como "Renta con débito" por prisa)
  const medios=`<option value="" selected disabled>Elige…</option><option value="debito">Débito</option><option value="efectivo">Efectivo</option>${S.tarjetas.map(t=>`<option value="${t.id}">${esc(t.nombre)} (crédito)</option>`).join('')}`;
  const dl=`<datalist id="pers">${personas().map(p=>`<option value="${esc(p)}">`).join('')}</datalist>`;
@@ -643,7 +644,7 @@ V.mas=()=>{if(sub)return SUB[sub]();
  return `<div class="menu">${[['movs','Movimientos del mes'],['prestamos','Préstamos y compartidos'],['cumples','Cumpleaños'],['ajustes','Ajustes y montos'],['exportar','Exportar a Sheets / respaldo']].map(([k,v])=>`<button data-act="sub" data-k="${k}"><span>${v}</span><span class="mut">›</span></button>`).join('')}</div>
   <p class="mut">Los datos se guardan solo en este dispositivo. Exporta un respaldo de vez en cuando.</p>
   <p class="mut" style="text-align:center">Versión ${VER_TXT}</p>`};
-const back=t=>`<button class="btn sec small" data-act="sub" data-k="">‹ Volver</button> <b style="margin-left:6px">${t}</b>`;
+const back=(t,a='')=>`<button class="btn sec small" data-act="sub" data-k="${a}">‹ Volver</button> <b style="margin-left:6px">${t}</b>`;
 const movDesc=m=>m.tipo==='gasto'?`${esc(m.nota||catLabel(m.cat))}<br><span class="mut">${fLabel(m.fecha)} · ${catLabel(m.cat)} · ${medioLabel(m.medio)}${m.meses>1?` · ${m.meses} MSI`:''}${m.quien?` · de ${esc(m.quien)}`:''}${num(m.compartido)>0?` · me deben ${money(m.compartido)}`:''}</span>${m.dev?`<br><span class="${m.dev.recibido?'ok':'warn'}">${m.dev.recibido?`Te regresaron ${money(m.dev.monto)} el ${fLabel(m.dev.recibido)}`:`Devolución pendiente: ${money(m.dev.monto)}`}</span>`:''}`
  :m.tipo==='pago'?`Pago a ${medioLabel(m.tarjeta)}<br><span class="mut">${fLabel(m.fecha)} · no es gasto</span>`
  :m.tipo==='abono'?`${esc(m.persona)} te pagó<br><span class="mut">${fLabel(m.fecha)}</span>`
@@ -659,9 +660,19 @@ const vistaDevolucion=()=>{const m=S.movs.find(x=>x.id===devId);if(!m)return bac
  <p class="mut">La compra sigue contando hasta que te regresen el dinero. Cuando llegue, toca «Ya me lo regresaron» en Inicio.${m.meses>1?' Si la devuelves completa, se cancelan las mensualidades que faltaban.':''}</p>
  <button class="btn">Marcar devolución</button></form></div>`};
 const destinoTxt=d=>d==='mes'?'a gastos del mes':d==='ahorro:fijo'?'al ahorro fijo':'a '+((S.bolsas.find(b=>'bolsa:'+b.id===d)||{}).nombre||'una bolsa');
-const SUB={};SUB.devolucion=vistaDevolucion;
+// Editar un movimiento: fecha (por si te equivocaste), y en gastos también categoría y nota
+let editId=null;
+const vistaEditar=()=>{const m=S.movs.find(x=>x.id===editId);if(!m)return back('Editar','movs')+'<div class="card"><p class="mut">No encontré ese movimiento.</p></div>';
+ const g=m.tipo==='gasto',t=g&&tarjeta(m.medio);
+ return back('Editar','movs')+`<div class="card"><h2>${g?esc(m.nota||catLabel(m.cat)):movDesc(m).split('<br>')[0]}</h2><p class="mut" style="margin:0">${money(movMonto(m))}${g?' · '+medioLabel(m.medio):''}${m.meses>1?` · ${m.meses} MSI`:''}</p>
+ <form data-form="editar" data-k="${m.id}"><label>Fecha</label><input type="date" name="fecha" value="${m.fecha}" required>
+ ${g?`<label>Categoría</label><select name="cat" required>${opcionesCat().replace(`value="${m.cat}"`,`value="${m.cat}" selected`)}</select>
+ <label>Nota</label><input name="nota" value="${esc(m.nota||'')}" inputmode="text">`:''}
+ ${t?`<p class="mut">Si cambias la fecha, la app vuelve a calcular en qué pago de ${esc(t.nombre)} cae.</p>`:''}
+ <button class="btn">Guardar cambios</button></form></div>`};
+const SUB={};SUB.devolucion=vistaDevolucion;SUB.editar=vistaEditar;
 SUB.movs=()=>{const l=S.movs.filter(m=>(m.tipo==='gasto'||m.tipo==='deuda'?mesPres(m):m.fecha.slice(0,7))===mesVer).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
- return back('Movimientos')+`<div class="card">${l.length?l.map(m=>`<div class="row"><span class="lbl">${stk(m.tipo==='gasto'?(m.quien?'abono':m.cat):m.tipo)}<span>${movDesc(m)}</span></span><span style="text-align:right">${money(movMonto(m))}<br>${m.tipo==='gasto'&&!m.quien?(m.dev?(m.dev.recibido?'':`<button class="del" style="color:var(--mut)" data-act="devCancelar" data-k="${m.id}">Cancelar devolución</button><br>`):`<button class="del" style="color:var(--ac3)" data-act="devolver" data-k="${m.id}">Devolver</button><br>`):''}<button class="del" data-act="borrar" data-k="${m.id}">Borrar</button></span></div>`).join(''):'<p class="mut">Sin movimientos en '+mLabel(mesVer)+'.</p>'}</div>`};
+ return back('Movimientos')+`<div class="card">${l.length?l.map(m=>`<div class="row"><span class="lbl">${stk(m.tipo==='gasto'?(m.quien?'abono':m.cat):m.tipo)}<span>${movDesc(m)}</span></span><span style="text-align:right">${money(movMonto(m))}<br>${m.tipo==='gasto'&&!m.quien?(m.dev?(m.dev.recibido?'':`<button class="del" style="color:var(--mut)" data-act="devCancelar" data-k="${m.id}">Cancelar devolución</button><br>`):`<button class="del" style="color:var(--ac3)" data-act="devolver" data-k="${m.id}">Devolver</button><br>`):''}${m.tipo!=='deuda'?`<button class="del" style="color:var(--tx)" data-act="editar" data-k="${m.id}">Editar</button><br>`:''}<button class="del" data-act="borrar" data-k="${m.id}">Borrar</button></span></div>`).join(''):'<p class="mut">Sin movimientos en '+mLabel(mesVer)+'.</p>'}</div>`};
 SUB.prestamos=()=>{const p=prestamos();const ks=Object.keys(p);
  return back('Préstamos')+(ks.length?ks.map(n=>{const hist=S.movs.filter(m=>m.quien===n||m.deudor===n||m.persona===n);
   return `<div class="card"><h2>${esc(n)} <span class="${p[n]>0.5?'warn':'ok'}">${p[n]>0.5?'debe '+money(p[n]):'al corriente'}</span></h2>${hist.map(m=>`<div class="row"><span>${movDesc(m)}</span><span>${m.tipo==='abono'?'−':''}${money(m.tipo==='gasto'&&!m.quien?m.compartido:movMonto(m))}</span></div>`).join('')}</div>`}).join(''):'<div class="card"><p class="mut">Aquí aparecerán las compras que hagas para otras personas y los gastos compartidos.</p></div>')};
@@ -676,7 +687,7 @@ SUB.ajustes=()=>{const i=(n,v,l)=>`<label>${l}</label><input name="${n}" value="
  const lim=S.limpieza||{};
  return back('Ajustes')+`<form data-form="ajustes">
  ${pleg('aj-tema','Apariencia',(TEMAS.find(t=>t[0]===temaSel)||TEMAS[0])[1].split(' (')[0],`<label>Tema</label><select name="tema">${TEMAS.map(([v,l])=>`<option value="${v}"${temaSel===v?' selected':''}>${l}</option>`).join('')}</select>`)}
- ${pleg('aj-general','General',money(S.ingreso-num(S.impuestoMensual))+' después de ISR',`<label>Nombre para el saludo</label><input name="nombre" value="${esc(S.nombre||'')}" inputmode="text">${i('ingreso',S.ingreso,'Sueldo mensual (lo que te depositan)')}${i('impuestoMensual',S.impuestoMensual||0,'ISR que pagas al mes (estimado)')}${i('gustosTope',S.gustosTope,'Tope de gustos')}${i('facturasTope',S.facturasTope,'Tope de facturas al mes')}<label>Mes de inicio</label><input type="month" name="inicio" value="${S.inicio}">`)}
+ ${pleg('aj-general','General',money(S.ingreso-num(S.impuestoMensual))+' después de ISR',`<label>Nombre para el saludo</label><input name="nombre" value="${esc(S.nombre||'')}" inputmode="text">${i('ingreso',S.ingreso,'Sueldo mensual (lo que te depositan)')}${i('impuestoMensual',S.impuestoMensual||0,'ISR que pagas al mes (estimado)')}${i('gustosTope',S.gustosTope,'Tope de personales')}${i('facturasTope',S.facturasTope,'Tope de facturas al mes')}<label>Mes de inicio</label><input type="month" name="inicio" value="${S.inicio}">`)}
  ${pleg('aj-fijos','Gastos fijos',money(fijosTot),`<p class="mut" style="margin:0">Toca «Icono» para ponerle tu propia imagen.</p>${S.fijos.map((f,k)=>`<div class="fijoRow">${stk('fijo:'+f.id)}<div style="flex:1;min-width:0">${i('fijos.'+k+'.monto',f.monto,esc(f.nombre))}</div>
   <label class="btn small sec">Icono<input type="file" accept="image/*" data-act="icono" data-k="${f.id}" hidden></label>${S.iconos&&S.iconos[f.id]?`<button type="button" class="del" data-act="iconoQuitar" data-k="${f.id}" aria-label="Quitar icono">✕</button>`:''}</div>`).join('')}`)}
  ${pleg('aj-fondos','Fondos',money(fondosTot)+'/mes',`${S.fondos.map((f,k)=>i('fondos.'+k+'.mensual',f.mensual,esc(f.nombre)+' (mensual)')).join('')}${i('fondos.0.tope',S.fondos[0].tope,'Tope fondo de salud')}`)}
@@ -784,6 +795,7 @@ document.addEventListener('click',ev=>{const tb=ev.target.closest('[data-tab]');
   case'iconoQuitar':if(S.iconos){delete S.iconos[k];save();render()}break;
   case'mascBorrar':if(confirm('¿Quitar tus imágenes y volver a las poses originales?')){localStorage.removeItem(MKEY);render()}break;
   case'devolver':devId=k;sub='devolucion';render();scrollTo(0,0);break;
+  case'editar':editId=k;sub='editar';render();scrollTo(0,0);break;
   case'devCancelar':{const m=S.movs.find(x=>x.id===k);if(m&&confirm('¿Cancelar la devolución? La compra vuelve a quedar normal.')){delete m.dev;save();render();toast('Devolución cancelada')}break}
   case'devRecibida':{const m=S.movs.find(x=>x.id===k);if(!m||!m.dev)break;m.dev.recibido=ymd(ahora());save();const t=tarjeta(m.medio);render();toast(t?'Listo ✦ se descuenta de tu pago de '+mLabel(pagoMesDe(t,m.dev.recibido)):'Listo ✦ el dinero ya cuenta en '+mLabel(m.dev.recibido.slice(0,7)));break}
   case'impPagado':S.impuestos=S.impuestos||{};S.impuestos[k]=Object.assign({},S.impuestos[k],{pagado:ymd(ahora())});if(S.impuestos[k].monto==null)S.impuestos[k].monto=r2(resumen(k,cargosPresupuesto()).imp);save();render();toast('ISR pagado ✦');break;
@@ -828,6 +840,10 @@ document.addEventListener('submit',ev=>{ev.preventDefault();const fm=ev.target,F
   S.movs.push({id:uid(),tipo:'deuda',tarjeta:F.tarjeta,mensualidad:men,restantes:r,primerMes:F.primerMes,nota:F.nota.trim(),quien:F.quien.trim()||undefined});save();borrarBorrador('deuda');toast('Deuda guardada')}
  if(tipo==='devolucion'){const m=S.movs.find(x=>x.id===fm.dataset.k),monto=num(F.monto);if(!m)return;if(monto<=0||monto>num(m.monto)+0.005)return alert(`El monto debe ser mayor a 0 y no más de ${money(m.monto)}.`);if(!F.fecha)return alert('Escribe la fecha.');
   m.dev={monto:r2(monto),fecha:F.fecha,recibido:''};save();toast('Devolución marcada · aparece en «Por regresar»');sub=null;tab='inicio';mesVer=curMes()}
+ if(tipo==='editar'){const m=S.movs.find(x=>x.id===fm.dataset.k);if(!m)return;if(!F.fecha)return alert('Elige la fecha.');
+  if(m.tipo==='gasto'){if(!F.cat)return alert('Elige una categoría.');m.cat=F.cat;m.nota=(F.nota||'').trim()}
+  m.fecha=F.fecha;const t=m.tipo==='gasto'&&tarjeta(m.medio);if(t)m.mp=pagoMesDe(t,m.fecha);
+  save();mesVer=m.tipo==='gasto'?mesPres(m):m.fecha.slice(0,7);sub='movs';toast(t?'Guardado · cuenta en el pago de '+mLabel(mesPres(m)):'Cambios guardados')}
  if(tipo==='factura'){const monto=num(F.monto),iv=String(F.iva||'').trim(),iva=num(iv);
   if(monto<=0)return alert('Escribe el total facturado.');if(iv===''||iva<0)return alert('Escribe el IVA de la factura (0 si no tenía).');if(iva>monto)return alert('El IVA no puede ser mayor que el total.');if(!F.fecha)return alert('Elige la fecha.');
   if(iva>monto*0.16+0.5&&!confirm(`El IVA (${money(iva)}) es más del 16% del total. ¿Está bien así?`))return;
@@ -869,7 +885,7 @@ function hojasDatos(){const H={},ch=cargosPresupuesto(),add=(n,rows)=>{H[n]=rows
   Categoria:m.tipo==='gasto'?catLabel(m.cat):m.tipo==='ingreso'?destinoTxt(m.destino):'',Monto:movMonto(m),'Mi parte':m.tipo==='gasto'?propio(m):'',Forma_pago:medioLabel(m.medio||m.tarjeta||''),Meses:m.meses||m.restantes||'',
   'Para otra persona':m.quien||'','Me deben':num(m.compartido)||'',Deudor:m.deudor||m.persona||'',Nota:m.nota||'','Cuenta en':m.tipo==='gasto'||m.tipo==='deuda'?mesPres(m):''})));
  const fin=addM(curMes(),0),rows=[];for(let mes=S.inicio;mes<=fin;mes=addM(mes,1)){const r=resumen(mes,ch);
-  rows.push({Mes:mes,Sueldo:r2(r.ing),'Impuestos (ISR)':r2(r.imp),'Fijos presupuesto':r.fijosP,'Fijos gastado':r2(r.gF),Fondos:r.fondosP,'Deudas previas':r2(r.deudas),'Ahorro fijo':r.af,'Gustos tope':r.gTope,'Gustos gastado':r2(r.gG),'Otros':r2(r.gO),'Sobrante a ahorro':r2(r.libre)})}
+  rows.push({Mes:mes,Sueldo:r2(r.ing),'Impuestos (ISR)':r2(r.imp),'Fijos presupuesto':r.fijosP,'Fijos gastado':r2(r.gF),Fondos:r.fondosP,'Deudas previas':r2(r.deudas),'Ahorro fijo':r.af,'Personales tope':r.gTope,'Personales gastado':r2(r.gG),'Otros':r2(r.gO),'Sobrante a ahorro':r2(r.libre)})}
  add('Resumen mensual',rows);
  add('Facturas',(S.facturas||[]).slice().sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(f=>({Fecha:f.fecha,'Dónde / qué':f.concepto||'',Total:num(f.monto),IVA:num(f.iva),Mes:f.fecha.slice(0,7)})));
  add('Tarjetas',S.tarjetas.flatMap(t=>{const e=estadoTarjeta(t);return e.meses.map(m=>({Tarjeta:t.nombre,'Mes de pago':m,'Fecha límite':fechaLimite(t,m).f,Cargos:r2(e.porMes[m]),Pendiente:r2(e.pend[m])}))}));
